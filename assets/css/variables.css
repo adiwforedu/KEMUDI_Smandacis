@@ -1,0 +1,9 @@
+:root {
+  color-scheme: light;
+  --navy-950:#091a35; --navy-900:#10284f; --navy-800:#173967;
+  --blue-700:#1769c2; --blue-600:#247fe0; --blue-100:#eaf3ff;
+  --cyan-500:#27b8d4; --ink:#172b49; --muted:#71819a;
+  --surface:#fff; --canvas:#f3f7fc; --line:#e3ebf5;
+  --radius:16px; --shadow:0 8px 28px rgba(18,48,87,.06);
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
