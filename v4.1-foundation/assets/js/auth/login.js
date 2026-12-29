@@ -1,0 +1,3 @@
+import { apiRequest } from '../services/api.js';
+const form=document.querySelector('#login-form');
+form.addEventListener('submit',async e=>{e.preventDefault();const error=document.querySelector('#error');const button=form.querySelector('button');button.disabled=true;error.textContent='Memeriksa akun…';try{const result=await apiRequest('auth.login',{username:document.querySelector('#username').value.trim(),password:document.querySelector('#password').value});if(!result.success)throw new Error(result.message||'Login gagal.');error.textContent='Login berhasil, tetapi penyimpanan sesi aman perlu diselesaikan pada integrasi gateway.';}catch(err){error.textContent=err.message||'Tidak dapat menghubungi backend.';}finally{button.disabled=false;}});

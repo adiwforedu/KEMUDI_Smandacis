@@ -1,22 +1,31 @@
-# TEACHER WORKSPACE
+# TEACHER WORKSPACE — CORE PLATFORM V4
 
-Platform terintegrasi untuk administrasi dan pembelajaran guru SMA.
+Baseline pengembangan dari starter V3. Mempertahankan frontend dan halaman yang sudah ada, serta menambahkan fondasi spesifikasi autentikasi hybrid tanpa Firebase.
 
-## Teknologi
-- Frontend: HTML, CSS, JavaScript ES Modules
-- Hosting frontend: GitHub Pages
-- Backend target: Google Apps Script
-- Database target: Google Sheets
-- Penyimpanan dokumen target: Google Drive
+## Arsitektur
+- Frontend: GitHub Pages (HTML/CSS/JavaScript)
+- Backend: Google Apps Script
+- Database: Google Sheets
+- File: Google Drive
+- API Gateway: Cloudflare Worker direkomendasikan
+- Authentication: akun internal + Google Identity Services; tanpa Firebase
+- Pengelola seluruh akun: Super Admin pusat
 
-## Menjalankan
-Aktifkan GitHub Pages melalui Settings → Pages → Deploy from a branch → `main` → `/ (root)`.
+## Status
+Ini adalah **starter implementasi CORE V4**, bukan sistem produksi. Endpoint login sengaja belum menerbitkan sesi dan belum menerima data nyata. Login Google, penerbitan/revokasi sesi, PBKDF2, rate limiting, gateway, bootstrap Super Admin, RBAC enforcement, dan pengujian keamanan wajib diselesaikan sebelum deployment produksi.
 
-## Modul antarmuka
-Dashboard, Identitas Akademik, Perencanaan, Jadwal, Presensi, Jurnal, Asesmen, Nilai, Bank Materi, Portofolio, Laporan, Pengaturan Sistem, dan Tentang Aplikasi.
+## Setup awal
+1. Buat salinan repository V3 dan unggah isi folder ini ke branch pengembangan baru, misalnya `core-v4`.
+2. Buat spreadsheet database privat.
+3. Buat Script Properties `TW_DATABASE_ID` pada project Apps Script.
+4. Salin file `.gs` ke project Apps Script dan siapkan sheet sesuai `database/schema-v4.md`.
+5. Jangan aktifkan login produksi sebelum hardening keamanan dan gateway selesai.
+6. Atur GitHub Pages dari branch yang telah diuji.
 
-## Pengaturan Sistem
-Halaman Pengaturan Sistem menyediakan editor dinamis untuk identitas/branding, konten Tentang Aplikasi, hero banner, menu navigasi, dan popup. Pada versi starter ini, tombol Simpan Draf menyimpan konfigurasi ke localStorage browser. Ini belum merupakan penyimpanan terpusat dan belum boleh dianggap sebagai sistem admin multi-sekolah produksi.
+## Keamanan
+Jangan simpan password, token, secret, atau data pribadi murid di GitHub. Jangan membagikan database Sheets ke publik.
 
-## Keamanan dan tahap berikutnya
-Sebelum digunakan dengan data nyata, implementasikan autentikasi dan otorisasi server-side, pemisahan tenant/sekolah, validasi seluruh input, audit log, backup, serta penyimpanan konfigurasi pada Google Sheets melalui Google Apps Script. Jangan menyimpan kredensial atau data pribadi peserta didik di repository publik.
+
+## CORE PLATFORM V4.1.1 — PDF & Print
+Tambahan spesifikasi dan fondasi Universal PDF/Print Engine tersedia pada `docs/pdf-export-v4.1.1.md`, `assets/js/services/pdf-export.js`, `assets/css/print.css`, dan `backend/apps-script/PdfExportV41.gs`. Integrasikan ke setiap modul setelah hak akses server-side tersedia. Unduh PDF bernama pasti harus melalui endpoint gateway terotorisasi; `window.print()` hanya dapat menyarankan nama melalui judul dokumen dan perilakunya bergantung browser.
+\n\n## CORE PLATFORM V4.2 — Universal Document & PDF Engine\nSee `docs/core-platform-v4.2.md`. The Document Center is registered at `#documents` and provides role-separated document catalogs, context-sensitive template preview, print layout, and filename convention. Live data and secure direct PDF download remain gated on production authentication, RBAC, data adapters, and gateway integration.\n
