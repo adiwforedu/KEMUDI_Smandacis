@@ -1,4 +1,4 @@
-# TEACHER WORKSPACE
+# KEMUDI_Smandacis
 
 Platform terintegrasi untuk mendukung administrasi dan pembelajaran guru SMA.
 
