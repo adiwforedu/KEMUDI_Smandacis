@@ -1,5 +1,6 @@
 import { renderSettingsPage } from '../modules/settings/settings.js';
-import { renderAboutPage } from '../modules/about/about.js';\nimport { renderDocumentCenter } from '../modules/documents/document-center.js';
+import { renderAboutPage } from '../modules/about/about.js';
+import { renderDocumentCenter } from '../modules/documents/document-center.js';
 
 const pageNames = {
   dashboard: 'Dashboard', academic: 'Identitas Akademik',
@@ -50,7 +51,8 @@ export function initRouter() {
     document.querySelectorAll('.nav-link').forEach(link => link.classList.toggle('active', link.dataset.page === valid));
     if (valid === 'dashboard') content.innerHTML = dashboardMarkup();
     else if (valid === 'settings') renderSettingsPage(content);
-    else if (valid === 'about') renderAboutPage(content);\n    else if (valid === 'documents') renderDocumentCenter(content);
+    else if (valid === 'about') renderAboutPage(content);
+    else if (valid === 'documents') renderDocumentCenter(content);
     else content.innerHTML = `<section class="page-placeholder panel"><span class="eyebrow">MODUL TEACHER WORKSPACE</span><h1>${pageNames[valid]}</h1><p>Kerangka modul sudah disiapkan. Form, tabel, alur data, dan integrasi backend akan dibangun pada tahap implementasi modul.</p><a class="text-link" href="#dashboard">← Kembali ke Dashboard</a></section>`;
   };
   window.addEventListener('hashchange', render);
