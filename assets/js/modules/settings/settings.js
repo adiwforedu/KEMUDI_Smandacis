@@ -1,3 +1,5 @@
+import { apiRequest } from '../../services/api.js';
+
 const defaultConfig = {
   brand: { appName: 'Teacher Workspace', tagline: 'Mengajar • Mengelola • Menginspirasi', schoolName: 'Nama Sekolah', logoUrl: '', footer: 'Integrated Teacher & Student Platform' },
   about: { title: 'Tentang Teacher Workspace', developer: 'Tim Pengembang Teacher Workspace', description: 'Platform digital terintegrasi untuk membantu guru merencanakan, melaksanakan, menilai, dan melaporkan pembelajaran.' },
@@ -64,7 +66,19 @@ export function renderSettingsPage(container) {
   <div class="settings-notice"><b>Catatan:</b> perubahan di halaman ini saat ini disimpan sebagai draf pada browser yang digunakan. Penyimpanan terpusat dan hak akses admin akan diaktifkan setelah backend Google Apps Script dan database siap.</div>
   <form id="settings-form">
     <section class="settings-card"><div class="settings-card-head"><span class="settings-icon">✦</span><div><h2>Identitas, Branding, Header &amp; Footer</h2><p>Atur identitas utama yang digunakan di seluruh portal.</p></div></div>
-      <div class="settings-grid">${field('Nama aplikasi','brand.appName',config.brand.appName)}${field('Tagline aplikasi','brand.tagline',config.brand.tagline)}${field('Nama sekolah / organisasi','brand.schoolName',config.brand.schoolName)}${field('URL logo (HTTPS)','brand.logoUrl',config.brand.logoUrl)}${field('Teks footer','brand.footer',config.brand.footer)}</div>
+      <div class="settings-grid">${field('Nama aplikasi','brand.appName',config.brand.appName)}${field('Tagline aplikasi','brand.tagline',config.brand.tagline)}${field('Nama sekolah / organisasi','brand.schoolName',config.brand.schoolName)}
+        <label class="field"><span>Logo / Ikon Brand (URL atau Upload Galeri)</span>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span id="brandLogoPreviewWrap" style="width:42px;height:42px;border-radius:10px;border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;overflow:hidden;background:#f8fafc;flex-shrink:0"></span>
+            <input type="text" data-key="brand.logoUrl" id="brandLogoUrlInput" value="${escapeAttr(config.brand.logoUrl)}" placeholder="https://... atau upload dari galeri" style="flex:1;min-width:140px">
+            <label class="btn btn-secondary" style="cursor:pointer;margin:0;white-space:nowrap">
+              📤 Upload Logo
+              <input type="file" accept="image/*" id="brandLogoUploadInput" style="display:none">
+            </label>
+          </div>
+          <small id="brandLogoUploadStatus" style="color:var(--muted);display:block;margin-top:4px"></small>
+        </label>
+      ${field('Teks footer','brand.footer',config.brand.footer)}</div>
     </section>
     <section class="settings-card"><div class="settings-card-head"><span class="settings-icon">ⓘ</span><div><h2>Konten Tentang Aplikasi</h2><p>Informasi yang dapat dibaca pengunjung publik.</p></div></div>
       <div class="settings-grid">${field('Judul halaman','about.title',config.about.title)}${field('Identitas / profil pengembang','about.developer',config.about.developer)}${field('Deskripsi aplikasi','about.description',config.about.description,'textarea',true)}</div>
@@ -113,4 +127,51 @@ export function renderSettingsPage(container) {
     collectFields(); syncMenuInputs();
     alert(`Ringkasan konfigurasi\nNama aplikasi: ${config.brand.appName}\nJumlah menu: ${config.menus.length}\nJudul Tentang: ${config.about.title}`);
   });
+
+  const logoInput = container.querySelector('#brandLogoUrlInput');
+  const logoPreview = container.querySelector('#brandLogoPreviewWrap');
+  const logoUpload = container.querySelector('#brandLogoUploadInput');
+  const logoStatus = container.querySelector('#brandLogoUploadStatus');
+  const updateLogoPreview = (val) => {
+    const src = String(val || '').trim();
+    logoPreview.innerHTML = src ? `<img src="${escapeAttr(src)}" alt="Logo" style="width:100%;height:100%;object-fit:cover">` : '<span style="font-size:18px">🏫</span>';
+  };
+  if (logoInput && logoPreview) {
+    updateLogoPreview(logoInput.value);
+    logoInput.addEventListener('input', () => updateLogoPreview(logoInput.value));
+  }
+  if (logoUpload && logoInput) {
+    logoUpload.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        if (logoStatus) logoStatus.textContent = 'Ukuran file maksimal 2 MB.';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const dataUrl = String(reader.result || '');
+        logoInput.value = dataUrl;
+        updateLogoPreview(dataUrl);
+        collectFields();
+        localStorage.setItem('tw:settings-draft', JSON.stringify(config));
+        if (logoStatus) logoStatus.textContent = 'Mengunggah logo ke Google Drive...';
+        try {
+          const res = await apiRequest('media.upload', { fileName: file.name, mimeType: file.type || 'image/png', base64Data: dataUrl });
+          if (res && res.success && res.url) {
+            logoInput.value = res.url;
+            updateLogoPreview(res.url);
+            collectFields();
+            localStorage.setItem('tw:settings-draft', JSON.stringify(config));
+            if (logoStatus) logoStatus.textContent = 'Logo tersimpan di aplikasi & Google Drive.';
+          } else {
+            if (logoStatus) logoStatus.textContent = 'Tersimpan di browser (backend belum mengembalikan URL Drive).';
+          }
+        } catch {
+          if (logoStatus) logoStatus.textContent = 'Tersimpan di draf browser (upload Drive gagal/offline).';
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+  }
 }
