@@ -1,5 +1,27 @@
 import { DOCUMENT_REGISTRY, getDocuments } from './registry.js';
 import { PDF_EXPORT } from '../../services/pdf-export.js';
+import { apiRequest } from '../../services/api.js';
+
+const SHEET_MAP = {
+  prota: 'PROGRAM_TAHUNAN',
+  promes: 'PROGRAM_SEMESTER',
+  modul: 'MODUL_AJAR',
+  rpp: 'MODUL_AJAR',
+  jadwal: 'JADWAL_GURU',
+  presensi: 'PRESENSI',
+  jurnal: 'JURNAL_MENGAJAR',
+  asesmen: 'ASESMEN',
+  nilai: 'NILAI',
+  laporan: 'LAPORAN'
+};
+
+function resolveSheetForDoc(doc) {
+  const key = `${doc.id} ${doc.title}`.toLowerCase();
+  for (const [k, sheet] of Object.entries(SHEET_MAP)) {
+    if (key.includes(k)) return sheet;
+  }
+  return '';
+}
 
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
   '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
@@ -26,9 +48,8 @@ function previewMarkup(doc, context) {
       <h1>${escapeHtml(doc.title)}</h1>
       <p class="document-description">${escapeHtml(doc.description)}</p>
       <div class="document-meta"><div><small>KONTEKS DOKUMEN</small><b>${escapeHtml(ctx)}</b></div><div><small>FORMAT</small><b>A4 ${doc.orientation.toUpperCase()}</b></div><div><small>STATUS</small><b>PRATINJAU TEMPLATE</b></div></div>
-      <section class="document-placeholder"><h2>Konten dokumen</h2>
-        <p>Struktur dokumen <b>${escapeHtml(doc.title)}</b> telah dipilih. Data aktual akan ditampilkan setelah modul sumber dan koneksi backend tersedia.</p>
-        <ul><li>Identitas dan metadata dokumen</li><li>Konten utama sesuai jenis dokumen</li><li>Informasi periode atau kelas sesuai konteks</li></ul>
+      <section class="document-placeholder" id="doc-live-content"><h2>Konten dokumen</h2>
+        <p>Memuat data dari database...</p>
       </section>
       <div class="document-notice">Ini adalah pratinjau struktur template V4.2, bukan dokumen akademik final. Jangan digunakan sebagai dokumen resmi sebelum sumber data terhubung dan diverifikasi.</div>
     </div>
@@ -91,6 +112,29 @@ export function renderDocumentCenter(container) {
     if (!selected) return;
     preview.innerHTML = previewMarkup({...selected,orientation:orientation.value}, contextInput.value);
     container.querySelector('#preview-format').textContent = `A4 ${orientation.value.toUpperCase()}`;
+    const liveEl = preview.querySelector('#doc-live-content');
+    const sheet = resolveSheetForDoc(selected);
+    if (liveEl) {
+      if (!sheet) {
+        liveEl.innerHTML = `<h2>Konten dokumen</h2><p>Template <b>${escapeHtml(selected.title)}</b> siap dicetak.</p>`;
+      } else {
+        apiRequest('academic.list', { sheet }).then(res => {
+          const rows = Array.isArray(res?.data) ? res.data : [];
+          if (!rows.length) {
+            liveEl.innerHTML = `<h2>Data ${escapeHtml(selected.title)}</h2><p>Belum ada data pada sheet <code>${sheet}</code>.</p>`;
+            return;
+          }
+          const cols = Object.keys(rows[0]);
+          liveEl.innerHTML = `<h2>Data ${escapeHtml(selected.title)}</h2>
+            <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:8px">
+              <thead><tr>${cols.map(c => `<th style="text-align:left;padding:6px;border:1px solid #cbd5e1;background:#f1f5f9">${escapeHtml(c)}</th>`).join('')}</tr></thead>
+              <tbody>${rows.map(r => `<tr>${cols.map(c => `<td style="padding:6px;border:1px solid #cbd5e1">${escapeHtml(r[c])}</td>`).join('')}</tr>`).join('')}</tbody>
+            </table>`;
+        }).catch(() => {
+          liveEl.innerHTML = `<h2>Data ${escapeHtml(selected.title)}</h2><p>Gagal memuat data dari database.</p>`;
+        });
+      }
+    }
   }
 
   function doPrint() {
