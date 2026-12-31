@@ -97,7 +97,7 @@ const dashboardMarkup = () => `
     <section class="panel"><div class="panel-heading"><div><span class="eyebrow">AGENDA</span><h2>Jadwal mengajar</h2></div><a href="#schedule" class="text-link">Buka jadwal →</a></div><div class="empty-state"><span>▦</span><b>Jadwal belum tersedia</b><p>Jadwal akan tampil setelah data akademik diisi.</p></div></section>
     <section class="panel"><div class="panel-heading"><div><span class="eyebrow">STATUS SISTEM</span><h2>Kesiapan aplikasi</h2></div></div><div class="system-status"><span class="status-dot"></span><div><b>Frontend aktif</b><small>Antarmuka aplikasi tersedia.</small></div></div><div class="system-status" id="dash-backend-status"><span class="status-dot gray" id="dash-backend-dot"></span><div><b id="dash-backend-title">Memeriksa backend...</b><small id="dash-backend-sub">Menghubungi Cloudflare Gateway...</small></div></div></section>
   </div>
-  <footer class="footer">TEACHER WORKSPACE • Integrated Teacher &amp; Student Platform</footer>`;
+  <footer class="footer">${(() => { try { const b = JSON.parse(localStorage.getItem('tw:settings-draft') || '{}').brand || {}; return `${b.appName || 'TEACHER WORKSPACE'} • ${b.footer || 'Integrated Teacher &amp; Student Platform'}`; } catch { return 'TEACHER WORKSPACE • Integrated Teacher &amp; Student Platform'; } })()}</footer>`;
 
 export function initRouter() {
   const title = document.querySelector('#page-title');
