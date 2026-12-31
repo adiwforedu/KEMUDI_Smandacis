@@ -9,6 +9,8 @@ export function applyBrandSettings() {
       document.title = brand.appName;
       const sideBrand = document.querySelector('.brand strong, .sidebar-brand strong, .brand-name');
       if (sideBrand) sideBrand.textContent = brand.appName;
+      const sideSub = document.querySelector('.brand small, .sidebar-brand small');
+      if (sideSub && brand.subName) sideSub.textContent = brand.subName;
       const crumbBrand = document.querySelector('.topbar-crumb strong, .breadcrumb-root');
       if (crumbBrand) crumbBrand.textContent = brand.appName;
     }
