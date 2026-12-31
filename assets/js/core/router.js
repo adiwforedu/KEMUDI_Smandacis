@@ -1,6 +1,63 @@
 import { renderSettingsPage } from '../modules/settings/settings.js';
 import { renderAboutPage } from '../modules/about/about.js';
 import { renderDocumentCenter } from '../modules/documents/document-center.js';
+import { renderAcademicPage } from '../modules/academic/academic.js';
+import { renderSchedulePage } from '../modules/schedule/schedule.js';
+import { renderCrudModule } from '../components/crud-module.js';
+
+const MODULE_CONFIGS = {
+  attendance: {
+    eyebrow: 'OPERASIONAL HARIAN', title: 'Presensi', icon: '✓',
+    description: 'Catat kehadiran peserta didik per kelas dan tanggal.',
+    sheet: 'PRESENSI',
+    fields: ['presensi_id', 'tanggal', 'kelas_id', 'siswa_id', 'nama_siswa', { name: 'status', options: ['Hadir', 'Sakit', 'Izin', 'Alpha'] }, 'keterangan']
+  },
+  journal: {
+    eyebrow: 'OPERASIONAL HARIAN', title: 'Jurnal Mengajar', icon: '▧',
+    description: 'Catat materi, kegiatan pembelajaran, dan refleksi harian.',
+    sheet: 'JURNAL_MENGAJAR',
+    fields: ['jurnal_id', 'tanggal', 'guru_id', 'kelas_id', 'mapel_id', 'materi_pokok', 'kegiatan', 'refleksi']
+  },
+  planning: {
+    eyebrow: 'PERENCANAAN', title: 'Perencanaan Pembelajaran', icon: '✎', allowAiImport: true,
+    description: 'Kelola Program Tahunan, Program Semester, dan Modul Ajar / RPP.',
+    tabs: [
+      { id: 'PROGRAM_TAHUNAN', label: 'Program Tahunan', fields: ['prota_id', 'guru_id', 'mapel_id', 'kelas_id', 'tahun_ajaran_id', 'elemen', 'tujuan_pembelajaran', 'alokasi_waktu', { name: 'semester', options: ['Ganjil', 'Genap'] }, { name: 'status', options: ['active', 'draft'] }] },
+      { id: 'PROGRAM_SEMESTER', label: 'Program Semester', fields: ['promes_id', 'prota_id', 'guru_id', 'mapel_id', 'kelas_id', 'semester_id', 'bulan', 'minggu_ke', 'materi'] },
+      { id: 'MODUL_AJAR', label: 'Modul Ajar / RPP', fields: ['modul_id', 'guru_id', 'mapel_id', 'kelas_id', 'topik', 'tujuan', 'asesmen', { name: 'status', options: ['published', 'draft'] }] }
+    ]
+  },
+  assessment: {
+    eyebrow: 'PENILAIAN', title: 'Asesmen', icon: '◇',
+    description: 'Kelola daftar asesmen formatif, sumatif, dan tugas.',
+    sheet: 'ASESMEN',
+    fields: ['asesmen_id', 'guru_id', 'mapel_id', 'kelas_id', 'judul', { name: 'jenis', options: ['Formatif', 'Sumatif', 'Tugas', 'Praktik'] }, 'tanggal', 'bobot']
+  },
+  grades: {
+    eyebrow: 'PENILAIAN', title: 'Pengolahan Nilai', icon: '▥',
+    description: 'Input dan rekap nilai peserta didik per asesmen.',
+    sheet: 'NILAI',
+    fields: ['nilai_id', 'asesmen_id', 'siswa_id', 'nama_siswa', 'kelas_id', { name: 'nilai', type: 'number' }, 'predikat', 'catatan']
+  },
+  materials: {
+    eyebrow: 'SUMBER BELAJAR', title: 'Bank Materi', icon: '▣',
+    description: 'Simpan tautan modul, presentasi, video, dan bahan ajar.',
+    sheet: 'BANK_MATERI',
+    fields: ['materi_id', 'guru_id', 'mapel_id', 'judul', { name: 'jenis', options: ['PDF / Dokumen', 'Slide Presentasi', 'Video', 'Tautan Web'] }, 'url_materi', 'keterangan']
+  },
+  portfolio: {
+    eyebrow: 'PENGEMBANGAN DIRI', title: 'Portofolio Guru', icon: '▤',
+    description: 'Dokumentasikan sertifikat, pelatihan, karya, dan prestasi guru.',
+    sheet: 'PORTOFOLIO_GURU',
+    fields: ['portofolio_id', 'guru_id', 'judul_kegiatan', { name: 'kategori', options: ['Pelatihan / Diklat', 'Sertifikat', 'Karya Tulis / Inovasi', 'Prestasi'] }, 'tanggal', 'penyelenggara', 'url_bukti']
+  },
+  reports: {
+    eyebrow: 'PELAPORAN', title: 'Pusat Laporan', icon: '▧', allowPrint: true,
+    description: 'Kelola dan cetak laporan administrasi pembelajaran (PDF).',
+    sheet: 'LAPORAN',
+    fields: ['laporan_id', 'guru_id', 'judul_laporan', { name: 'jenis', options: ['Laporan Bulanan', 'Rekap Presensi', 'Rekap Nilai', 'Laporan Semester'] }, 'tanggal', 'ringkasan']
+  }
+};
 
 const pageNames = {
   dashboard: 'Dashboard', academic: 'Identitas Akademik',
@@ -53,6 +110,9 @@ export function initRouter() {
     else if (valid === 'settings') renderSettingsPage(content);
     else if (valid === 'about') renderAboutPage(content);
     else if (valid === 'documents') renderDocumentCenter(content);
+    else if (valid === 'academic') renderAcademicPage(content);
+    else if (valid === 'schedule') renderSchedulePage(content);
+    else if (MODULE_CONFIGS[valid]) renderCrudModule(content, MODULE_CONFIGS[valid]);
     else content.innerHTML = `<section class="page-placeholder panel"><span class="eyebrow">MODUL TEACHER WORKSPACE</span><h1>${pageNames[valid]}</h1><p>Kerangka modul sudah disiapkan. Form, tabel, alur data, dan integrasi backend akan dibangun pada tahap implementasi modul.</p><a class="text-link" href="#dashboard">← Kembali ke Dashboard</a></section>`;
   };
   window.addEventListener('hashchange', render);
