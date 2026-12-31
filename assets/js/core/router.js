@@ -1,4 +1,5 @@
 import { renderSettingsPage } from '../modules/settings/settings.js';
+import { apiRequest } from '../services/api.js';
 import { renderAboutPage } from '../modules/about/about.js';
 import { renderDocumentCenter } from '../modules/documents/document-center.js';
 import { renderAcademicPage } from '../modules/academic/academic.js';
@@ -77,10 +78,10 @@ const dashboardMarkup = () => `
   </div>
   <div class="section-heading"><div><span class="eyebrow">RINGKASAN</span><h2>Aktivitas akademik</h2></div><span class="period-pill">Tahun Pelajaran 2026/2027</span></div>
   <div class="stats-grid">
-    <article class="stat-card"><span class="stat-icon blue">▦</span><div><small>Jadwal hari ini</small><strong>—</strong><p>Belum dikonfigurasi</p></div></article>
-    <article class="stat-card"><span class="stat-icon cyan">▣</span><div><small>Kelas yang diampu</small><strong>—</strong><p>Tambahkan data kelas</p></div></article>
-    <article class="stat-card"><span class="stat-icon violet">◇</span><div><small>Asesmen aktif</small><strong>—</strong><p>Belum ada asesmen</p></div></article>
-    <article class="stat-card"><span class="stat-icon amber">▥</span><div><small>Administrasi</small><strong>0%</strong><p>Progres akan dihitung otomatis</p></div></article>
+    <article class="stat-card"><span class="stat-icon blue">▦</span><div><small>Jadwal mengajar</small><strong id="dash-stat-schedule">—</strong><p id="dash-sub-schedule">Memuat...</p></div></article>
+    <article class="stat-card"><span class="stat-icon cyan">▣</span><div><small>Kelas yang diampu</small><strong id="dash-stat-classes">—</strong><p id="dash-sub-classes">Memuat...</p></div></article>
+    <article class="stat-card"><span class="stat-icon violet">◇</span><div><small>Asesmen aktif</small><strong id="dash-stat-assessments">—</strong><p id="dash-sub-assessments">Memuat...</p></div></article>
+    <article class="stat-card"><span class="stat-icon amber">▥</span><div><small>Administrasi</small><strong id="dash-stat-progress">0%</strong><p id="dash-sub-progress">Menghitung progres...</p></div></article>
   </div>
   <div class="dashboard-grid">
     <section class="panel quick-panel"><div class="panel-heading"><div><span class="eyebrow">AKSES CEPAT</span><h2>Mulai pekerjaan</h2></div></div>
@@ -94,7 +95,7 @@ const dashboardMarkup = () => `
       <ul class="reminder-list"><li><span class="reminder-dot"></span><div><b>Identitas akademik</b><small>Lengkapi profil sekolah dan guru.</small></div></li><li><span class="reminder-dot"></span><div><b>Data rombongan belajar</b><small>Siapkan kelas dan daftar peserta didik.</small></div></li><li><span class="reminder-dot"></span><div><b>Konfigurasi backend</b><small>Hubungkan Google Apps Script setelah fondasi UI.</small></div></li></ul>
     </section>
     <section class="panel"><div class="panel-heading"><div><span class="eyebrow">AGENDA</span><h2>Jadwal mengajar</h2></div><a href="#schedule" class="text-link">Buka jadwal →</a></div><div class="empty-state"><span>▦</span><b>Jadwal belum tersedia</b><p>Jadwal akan tampil setelah data akademik diisi.</p></div></section>
-    <section class="panel"><div class="panel-heading"><div><span class="eyebrow">STATUS SISTEM</span><h2>Kesiapan aplikasi</h2></div></div><div class="system-status"><span class="status-dot"></span><div><b>Frontend aktif</b><small>Antarmuka aplikasi tersedia.</small></div></div><div class="system-status muted"><span class="status-dot gray"></span><div><b>Backend belum terhubung</b><small>Google Apps Script akan dikonfigurasi berikutnya.</small></div></div></section>
+    <section class="panel"><div class="panel-heading"><div><span class="eyebrow">STATUS SISTEM</span><h2>Kesiapan aplikasi</h2></div></div><div class="system-status"><span class="status-dot"></span><div><b>Frontend aktif</b><small>Antarmuka aplikasi tersedia.</small></div></div><div class="system-status" id="dash-backend-status"><span class="status-dot gray" id="dash-backend-dot"></span><div><b id="dash-backend-title">Memeriksa backend...</b><small id="dash-backend-sub">Menghubungi Cloudflare Gateway...</small></div></div></section>
   </div>
   <footer class="footer">TEACHER WORKSPACE • Integrated Teacher &amp; Student Platform</footer>`;
 
@@ -106,7 +107,39 @@ export function initRouter() {
     const valid = Object.hasOwn(pageNames, page) ? page : 'dashboard';
     title.textContent = pageNames[valid];
     document.querySelectorAll('.nav-link').forEach(link => link.classList.toggle('active', link.dataset.page === valid));
-    if (valid === 'dashboard') content.innerHTML = dashboardMarkup();
+    if (valid === 'dashboard') {
+      content.innerHTML = dashboardMarkup();
+      Promise.all([
+        apiRequest('academic.list', { sheet: 'JADWAL_GURU' }),
+        apiRequest('academic.list', { sheet: 'KELAS' }),
+        apiRequest('academic.list', { sheet: 'ASESMEN' }),
+        apiRequest('academic.list', { sheet: 'PROGRAM_TAHUNAN' })
+      ]).then(([sched, kelas, ases, prota]) => {
+        const sCount = (sched?.data || []).length;
+        const kCount = (kelas?.data || []).length;
+        const aCount = (ases?.data || []).length;
+        const pCount = (prota?.data || []).length;
+        const filled = [sCount, kCount, aCount, pCount].filter(n => n > 0).length;
+        const pct = Math.round((filled / 4) * 100);
+        const setTxt = (id, v) => { const el = content.querySelector(id); if (el) el.textContent = v; };
+        setTxt('#dash-stat-schedule', String(sCount));
+        setTxt('#dash-sub-schedule', sCount ? 'Jadwal terdaftar' : 'Belum ada jadwal');
+        setTxt('#dash-stat-classes', String(kCount));
+        setTxt('#dash-sub-classes', kCount ? 'Rombel aktif' : 'Belum ada kelas');
+        setTxt('#dash-stat-assessments', String(aCount));
+        setTxt('#dash-sub-assessments', aCount ? 'Asesmen tercatat' : 'Belum ada asesmen');
+        setTxt('#dash-stat-progress', `${pct}%`);
+        setTxt('#dash-sub-progress', `${filled} dari 4 modul terisi`);
+        const dot = content.querySelector('#dash-backend-dot');
+        if (dot) dot.classList.remove('gray');
+        setTxt('#dash-backend-title', 'Backend terhubung');
+        setTxt('#dash-backend-sub', 'Google Apps Script & Cloudflare Gateway aktif.');
+      }).catch(() => {
+        const setTxt = (id, v) => { const el = content.querySelector(id); if (el) el.textContent = v; };
+        setTxt('#dash-backend-title', 'Backend belum terhubung');
+        setTxt('#dash-backend-sub', 'Gagal menghubungi API Gateway.');
+      });
+    }
     else if (valid === 'settings') renderSettingsPage(content);
     else if (valid === 'about') renderAboutPage(content);
     else if (valid === 'documents') renderDocumentCenter(content);
