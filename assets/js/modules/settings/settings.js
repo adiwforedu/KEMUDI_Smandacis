@@ -1,7 +1,7 @@
 import { apiRequest } from '../../services/api.js';
 
 const defaultConfig = {
-  brand: { appName: 'Teacher Workspace', tagline: 'Mengajar • Mengelola • Menginspirasi', schoolName: 'Nama Sekolah', logoUrl: '', footer: 'Integrated Teacher & Student Platform' },
+  brand: { appName: 'Teacher Workspace', subName: 'WORKSPACE', tagline: 'Mengajar • Mengelola • Menginspirasi', schoolName: 'Nama Sekolah', logoUrl: '', footer: 'Integrated Teacher & Student Platform' },
   about: { title: 'Tentang Teacher Workspace', developer: 'Tim Pengembang Teacher Workspace', description: 'Platform digital terintegrasi untuk membantu guru merencanakan, melaksanakan, menilai, dan melaporkan pembelajaran.' },
   home: { title: 'Kelola pembelajaran. Fokus pada murid.', subtitle: 'Satu ruang kerja untuk merencanakan, melaksanakan, menilai, dan melaporkan pembelajaran.', bannerUrl: '' },
   popup: { enabled: true, title: 'Selamat datang di Teacher Workspace', message: 'Satu platform untuk mendukung pembelajaran yang bermakna.' },
@@ -66,7 +66,7 @@ export function renderSettingsPage(container) {
   <div class="settings-notice"><b>Status:</b> Perubahan di halaman ini disimpan secara terpusat ke <b>Google Spreadsheet</b> (sheet <code>SYSTEM_SETTINGS</code>) dan disinkronkan ke browser.</div>
   <form id="settings-form">
     <section class="settings-card"><div class="settings-card-head"><span class="settings-icon">✦</span><div><h2>Identitas, Branding, Header &amp; Footer</h2><p>Atur identitas utama yang digunakan di seluruh portal.</p></div></div>
-      <div class="settings-grid">${field('Nama aplikasi','brand.appName',config.brand.appName)}${field('Tagline aplikasi','brand.tagline',config.brand.tagline)}${field('Nama sekolah / organisasi','brand.schoolName',config.brand.schoolName)}
+      <div class="settings-grid">${field('Nama aplikasi','brand.appName',config.brand.appName)}${field('Subjudul brand (di bawah nama)','brand.subName',config.brand.subName || 'WORKSPACE')}${field('Tagline aplikasi','brand.tagline',config.brand.tagline)}${field('Nama sekolah / organisasi','brand.schoolName',config.brand.schoolName)}
         <label class="field"><span>Logo / Ikon Brand (URL atau Upload Galeri)</span>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
             <span id="brandLogoPreviewWrap" style="width:42px;height:42px;border-radius:10px;border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;overflow:hidden;background:#f8fafc;flex-shrink:0"></span>
