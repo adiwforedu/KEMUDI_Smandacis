@@ -62,8 +62,8 @@ function syncMenuInputs() {
 export function renderSettingsPage(container) {
   config = loadConfig();
   container.innerHTML = `
-  <div class="settings-intro"><div><span class="eyebrow">ADMINISTRASI PLATFORM</span><h1>Pengaturan Sistem</h1><p>Kelola identitas, konten publik, navigasi, dan konfigurasi tampilan TEACHER WORKSPACE.</p></div><span class="settings-state">MODE DRAF LOKAL</span></div>
-  <div class="settings-notice"><b>Catatan:</b> perubahan di halaman ini saat ini disimpan sebagai draf pada browser yang digunakan. Penyimpanan terpusat dan hak akses admin akan diaktifkan setelah backend Google Apps Script dan database siap.</div>
+  <div class="settings-intro"><div><span class="eyebrow">ADMINISTRASI PLATFORM</span><h1>Pengaturan Sistem</h1><p>Kelola identitas, konten publik, navigasi, dan konfigurasi tampilan TEACHER WORKSPACE.</p></div><span class="settings-state" id="settings-mode-badge">TERHUBUNG KE DATABASE</span></div>
+  <div class="settings-notice"><b>Status:</b> Perubahan di halaman ini disimpan secara terpusat ke <b>Google Spreadsheet</b> (sheet <code>SYSTEM_SETTINGS</code>) dan disinkronkan ke browser.</div>
   <form id="settings-form">
     <section class="settings-card"><div class="settings-card-head"><span class="settings-icon">✦</span><div><h2>Identitas, Branding, Header &amp; Footer</h2><p>Atur identitas utama yang digunakan di seluruh portal.</p></div></div>
       <div class="settings-grid">${field('Nama aplikasi','brand.appName',config.brand.appName)}${field('Tagline aplikasi','brand.tagline',config.brand.tagline)}${field('Nama sekolah / organisasi','brand.schoolName',config.brand.schoolName)}
@@ -114,10 +114,20 @@ export function renderSettingsPage(container) {
     config.menus.splice(Number(btn.dataset.deleteMenu), 1);
     renderMenuRows();
   });
-  container.querySelector('#settings-form').addEventListener('submit', e => {
+  container.querySelector('#settings-form').addEventListener('submit', async e => {
     e.preventDefault(); collectFields(); syncMenuInputs();
     localStorage.setItem('tw:settings-draft', JSON.stringify(config));
-    container.querySelector('#settings-feedback').textContent = 'Draf berhasil disimpan pada browser ini. Belum tersimpan ke database pusat.';
+    const fb = container.querySelector('#settings-feedback');
+    fb.textContent = 'Menyimpan ke database pusat...';
+    try {
+      const res = await apiRequest('academic.save', {
+        sheet: 'SYSTEM_SETTINGS',
+        record: { setting_id: 'MAIN_CONFIG', config_json: JSON.stringify(config), updated_at: new Date().toISOString() }
+      });
+      fb.textContent = (res && res.success) ? 'Pengaturan berhasil disimpan ke Google Spreadsheet & browser.' : ((res && res.message) || 'Tersimpan di browser.');
+    } catch {
+      fb.textContent = 'Tersimpan di browser (gagal sinkron ke database pusat).';
+    }
   });
   container.querySelector('#reset-settings').addEventListener('click', () => {
     localStorage.removeItem('tw:settings-draft');
